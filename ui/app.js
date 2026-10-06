@@ -32,7 +32,7 @@
   const SAMPLE_LOG = [
     ["14:31:52", "info",    "FortiVPN başlatıldı (v1.4)"],
     ["14:31:52", "info",    "Ayarlar yüklendi"],
-    ["14:31:58", "info",    "Sunucuya bağlanılıyor… vpn.example.com:10321"],
+    ["14:31:58", "info",    "Sunucuya bağlanılıyor… vpn.example.com:443"],
     ["14:31:59", "success", "Giriş bilgileri kabul edildi"],
     ["14:31:59", "warning", "2FA kodu bekleniyor"],
     ["14:32:00", "info",    "IMAP oturumu açıldı (imap.example.com:993)"],
@@ -347,7 +347,7 @@
     let timers = [];
     const later = (ms, fn) => timers.push(setTimeout(fn, ms));
     const cfg = {
-      server: "vpn.example.com:10321", user: "ahmet.yilmaz", password: "Ornek2026!vpn",
+      server: "vpn.example.com:443", user: "ahmet.yilmaz", password: "Ornek2026!vpn",
       imap_host: "imap.example.com", imap_port: 993, email: "ahmet.yilmaz@example.com", email_password: "mailparolasi2026",
       ping_target: "off", ping_interval: 15, max_ping_fails: 3, reconnect_delay: 15,
       openconnect_path: "", server_cert: "", extra_args: "--no-dtls", vpnc_script: "", sudo_password: "",

@@ -6,7 +6,7 @@
 
 ## PROMPT
 
-You are a senior product designer. Redesign the desktop UI of **FortiVPN**, a small internal tool that connects to a FortiGate SSL-VPN and automatically fetches the 2FA token from a mailbox (IMAP). Deliver a high-fidelity, pixel-precise design (all three screens, all states) plus a short design-language spec I can hand to a developer.
+You are a senior product designer. Redesign the desktop UI of **FortiVPN**, a small desktop tool that connects to a FortiGate SSL-VPN and automatically fetches the 2FA token from a mailbox (IMAP). Deliver a high-fidelity, pixel-precise design (all three screens, all states) plus a short design-language spec I can hand to a developer.
 
 ### Attached references
 1. **Image 1 – Nano VPN (layout/interaction reference).** Take from it: one dominant, glowing circular power button as the hero of the screen; a slim vertical icon rail on the left; a big status/timer readout above the button; calm dark surface; soft glow only around the hero element; compact secondary information. Do NOT copy its world map, flags, speed graphs, pricing, or green-only palette.
@@ -55,7 +55,7 @@ You are a senior product designer. Redesign the desktop UI of **FortiVPN**, a sm
 - Top-left: small wordmark “FortiVPN” + subtitle “İki Aşamalı Doğrulama (2FA)”. Top-right: status pill.
 - Center hero: **large circular power button (≈ 150px diameter, ring + glow ≈ 210px)**. Single click toggles: connect when off, disconnect when on (long label under it: “Bağlanmak için dokunun” / “Bağlantıyı kesmek için dokunun”). No separate Connect/Disconnect buttons.
 - Above the button: status text and big timer `00:45:29` (label “Bağlantı süresi”; when not connected show `00:00:00` in muted tone).
-- Below the button, one slim info row of 3 compact chips: **Sunucu** (vpn.example.com:10321), **Kullanıcı** (kullanıcı adı), **2FA kodu** (last code in purple monospace, source e.g. “E-postadan alındı”, time `14:32:07`, small copy icon). Parola is NOT shown on this screen (moves to Ayarlar, masked) — less clutter, more security.
+- Below the button, one slim info row of 3 compact chips: **Sunucu** (vpn.example.com:443), **Kullanıcı** (kullanıcı adı), **2FA kodu** (last code in purple monospace, source e.g. “E-postadan alındı”, time `14:32:07`, small copy icon). Parola is NOT shown on this screen (moves to Ayarlar, masked) — less clutter, more security.
 - States to render as separate frames:
   1. Bağlantı Kesildi (idle, accent-blue ring, red-tinted pill)
   2. Hazırlanıyor… / Bağlanıyor… (rotating arc, blue)
