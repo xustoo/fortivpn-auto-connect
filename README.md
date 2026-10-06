@@ -243,11 +243,28 @@ fortivpn-auto-connect/
 └── .env.example
 ```
 
+## Releases
+
+Releases are automated with [semantic-release](https://semantic-release.gitbook.io/).
+Every push to `main` runs the [release workflow](.github/workflows/release.yml),
+which reads the commit messages since the last release, picks the next version,
+tags it (for example `v1.2.0`) and publishes a GitHub Release with generated
+notes. Commit messages (or PR titles, when squash merging) must follow
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+| Commit                                   | Release                 |
+| ---------------------------------------- | ----------------------- |
+| `fix: ...`                               | Patch (`1.0.0` → `1.0.1`) |
+| `feat: ...`                              | Minor (`1.0.0` → `1.1.0`) |
+| `feat!: ...` or a `BREAKING CHANGE:` footer | Major (`1.0.0` → `2.0.0`) |
+| `docs:`, `chore:`, `ci:`, `refactor:`, ... | No release              |
+
 ## Building the Windows Installer
 
-Pushing a `v*` tag (for example `v1.0.0`) runs the
+When a new release is published, the release workflow calls the
 [Windows installer workflow](.github/workflows/windows-installer.yml), which
-builds `FortiVPN-Setup.exe` and attaches it to the GitHub Release for that tag.
+builds `FortiVPN-Setup.exe` and attaches it to that release. Pushing a `v*`
+tag by hand runs the same build.
 
 To build it locally, install [Inno Setup 6](https://jrsoftware.org/isdl.php)
 and run from the project root:
