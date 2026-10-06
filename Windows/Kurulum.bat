@@ -141,20 +141,27 @@ if "%TASKOK%"=="0" echo UYARI: gorev kaydedilemedi, kisayol her acilista UAC ist
 
 echo.
 echo --- Masaustu kisayolu ---
-set "LAUNCHER=%USERPROFILE%\Desktop\FortiVPN_Baslat.bat"
-(
-echo @echo off
-echo cd /d "%PROJECT_DIR%"
-echo schtasks /run /tn "FortiVPN-AutoConnect" ^>nul 2^>nul
-echo if %%errorlevel%%==0 exit /b 0
-echo "%PYLAUNCH%" main.py
-) > "%LAUNCHER%"
-echo Kisayol olusturuldu: %LAUNCHER%
+rem Konsolsuz pythonw.exe'yi acan, uygulama simgeli bir FortiVPN.lnk. Uygulama
+rem yonetici degilse yukaridaki gorevi kendisi tetikler (core\elevation.py).
+rem Eski surumlerin biraktigi FortiVPN_Baslat.bat silinir.
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ErrorActionPreference = 'Stop';" ^
+  "$py = if ($env:PYEXE) { $env:PYEXE } else { (Get-Command $env:PYLAUNCH).Source };" ^
+  "$w = @('pythonw.exe', 'pyw.exe') | ForEach-Object { Join-Path (Split-Path $py) $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1;" ^
+  "if (-not $w) { $w = $py };" ^
+  "$desktop = [Environment]::GetFolderPath('Desktop');" ^
+  "foreach ($d in @($desktop, (Join-Path $env:USERPROFILE 'Desktop'))) { Remove-Item (Join-Path $d 'FortiVPN_Baslat.bat') -Force -ErrorAction SilentlyContinue };" ^
+  "$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desktop 'FortiVPN.lnk'));" ^
+  "$lnk.TargetPath = $w; $lnk.Arguments = '\"' + (Join-Path $env:PROJECT_DIR 'main.py') + '\"';" ^
+  "$lnk.WorkingDirectory = $env:PROJECT_DIR; $lnk.IconLocation = (Join-Path $env:PROJECT_DIR 'Windows\FortiVPN.ico');" ^
+  "$lnk.Description = 'FortiVPN Auto-Connect'; $lnk.Save();" ^
+  "Write-Host ('Kisayol olusturuldu: ' + $lnk.FullName)"
+if errorlevel 1 echo UYARI: masaustu kisayolu olusturulamadi. Bu klasorde 'python main.py' ile baslatabilirsiniz.
 
 echo.
 echo Kurulum tamamlandi. Sonraki adimlar:
 echo   1) .env dosyasini VPN ve IMAP bilgilerinizle doldurun
-echo   2) Masaustundeki 'FortiVPN_Baslat.bat' dosyasina cift tiklayin
+echo   2) Masaustundeki 'FortiVPN' kisayoluna cift tiklayin
 echo      (veya bu klasorde 'python main.py' calistirin)
 echo      Kurulumda bir kez UAC onayi verildiyse kisayol artik UAC sormaz.
 echo.

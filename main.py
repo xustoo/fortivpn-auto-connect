@@ -30,9 +30,9 @@ from imap_client import MailOptions, probe_latest_code
 from vpn_worker import VPNWorker
 from core import config as core_config
 from core import elevation
+from core.paths import DATA_DIR, RESOURCE_DIR
 
-APP_DIR = Path(__file__).resolve().parent
-UI_DIR = APP_DIR / "ui"
+UI_DIR = RESOURCE_DIR / "ui"
 
 WINDOW_TITLE = "FortiVPN"
 WINDOW_SIZE = (720, 492)  # 460 içerik + 32 özel başlık çubuğu (ui/styles.css)
@@ -384,7 +384,7 @@ if __name__ == "__main__":
         # pythonw.exe (Görev Zamanlayıcı ile sessiz başlatma) hiçbir konsola
         # bağlı değil; beklenmeyen bir hata sessizce kaybolmasın diye buraya yazılır.
         import traceback
-        crash_log = APP_DIR / "crash.log"
+        crash_log = DATA_DIR / "crash.log"
         with open(crash_log, "a", encoding="utf-8") as f:
             f.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
             traceback.print_exc(file=f)

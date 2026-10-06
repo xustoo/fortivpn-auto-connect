@@ -19,3 +19,6 @@ env/
 
 # IDE
 .idea/
+
+# Windows kurulum paketi derleme çıktısı
+build/
