@@ -63,14 +63,6 @@ FIELD_MAP = {
     "sudo_password": "MAC_SUDO_PASS",
 }
 
-PLACEHOLDER_DEFAULTS = {
-    "VPN_SERVER": "vpn.kolaysoft.com.tr:10321",
-    "VPN_USER": "salihkirlioglu",
-    "IMAP_SERVER": "mail.kolaysoft.com.tr",
-    "IMAP_USER": "salih.kirlioglu@kolaysoft.com.tr",
-    "TRUSTED_CERT": "982454617fafe06a8268d7f663b1926b6d40cbc73dbdc47cc4aa0e2886e06305",
-}
-
 # VPNWorker durum metni -> ui/app.js evresi
 STATUS_PHASES = {
     "Bağlantı Kesildi": "idle",
@@ -126,11 +118,7 @@ class Api:
     # ------------------------------------------------------------ config ----
     @staticmethod
     def _load_config() -> dict:
-        cfg = core_config.load()
-        for key, val in PLACEHOLDER_DEFAULTS.items():
-            if not cfg.get(key):
-                cfg[key] = val
-        return cfg
+        return core_config.load()
 
     def get_config(self) -> dict:
         self._config = self._load_config()
@@ -263,7 +251,7 @@ class Api:
             self._fit_window()
         if self._auto_connect and not self._auto_started:
             self._auto_started = True
-            self._log("Uygulama açıldı. Otomatik Kolaysoft VPN bağlantısı başlatılıyor...", "warning")
+            self._log("Uygulama açıldı. Otomatik VPN bağlantısı başlatılıyor...", "warning")
             self.connect()
 
     # ------------------------------------------- Python -> JS (any thread) ---

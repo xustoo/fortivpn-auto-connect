@@ -531,7 +531,7 @@ class VPNWorker(threading.Thread):
                 self.is_connected = True
                 self.on_status_change("Bağlandı", "#a6da95")
                 self.on_connected()
-                self.log(">>> TEBRİKLER: Kolaysoft VPN Tüneli Başarıyla Açıldı! <<<")
+                self.log(">>> TEBRİKLER: VPN Tüneli Başarıyla Açıldı! <<<")
                 self.log("VPN Tüneli devrede. Bağlantı ve çıktı akışı sürekli canlı tutuluyor.")
 
                 # FortiGate boşta kalma (idle) zaman aşımını önlemek için ve tünelin
