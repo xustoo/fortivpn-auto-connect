@@ -1,9 +1,16 @@
 name: Windows installer
 
-# Builds FortiVPN-Setup.exe. A pushed v* tag (e.g. v1.0.0) also attaches it to
-# that tag's GitHub Release, so the README link
-# releases/latest/download/FortiVPN-Setup.exe always points at the newest one.
+# Builds FortiVPN-Setup.exe. When called from release.yml (or on a manually
+# pushed v* tag) it also attaches the exe to that version's GitHub Release, so
+# the README link releases/latest/download/FortiVPN-Setup.exe always points at
+# the newest one.
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version without the leading "v" (e.g. 1.2.3)
+        required: true
+        type: string
   push:
     tags: ["v*"]
   workflow_dispatch:
@@ -30,8 +37,12 @@ jobs:
 
       - name: Build installer
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "0.0.0-dev" }
+          $version = if ($env:RELEASE_VERSION) { $env:RELEASE_VERSION }
+                     elseif ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") }
+                     else { "0.0.0-dev" }
           ./Windows/installer/build.ps1 -Version $version
 
       - uses: actions/upload-artifact@v4
@@ -39,9 +50,10 @@ jobs:
           name: FortiVPN-Setup
           path: build/FortiVPN-Setup.exe
 
+      # Release notes come from semantic-release; this only attaches the exe.
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: inputs.version != '' || github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.version != '' && format('v{0}', inputs.version) || github.ref_name }}
           files: build/FortiVPN-Setup.exe
-          generate_release_notes: true

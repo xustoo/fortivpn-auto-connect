@@ -1,6 +1,13 @@
 # Hassas kimlik ve parola bilgileri (Asla GitHub'a yüklenmemeli!)
 .env
 
+### Node / semantic-release ###
+node_modules/
+npm-debug.log*
+.npm
+.nyc_output
+*.tgz
+
 # Python derleme ve önbellek dosyaları
 __pycache__/
 *.py[cod]
