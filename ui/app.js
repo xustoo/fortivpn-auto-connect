@@ -231,7 +231,8 @@
 
   /* ---------- Settings ---------- */
   const form = $("#settingsForm");
-  const FIELDS = ["server", "user", "password", "imap_host", "imap_port", "email", "email_password", "ping_target", "openconnect_path", "server_cert", "sudo_password"];
+  const FIELDS = ["server", "user", "password", "imap_host", "imap_port", "email", "email_password", "ping_target", "ping_interval", "max_ping_fails", "reconnect_delay", "openconnect_path", "server_cert", "extra_args", "vpnc_script", "sudo_password"];
+  const INT_FIELDS = ["ping_interval", "max_ping_fails", "reconnect_delay"];
   function fillForm(cfg) {
     S.config = Object.assign({}, cfg);
     FIELDS.forEach(k => { const el = form.elements[k]; if (el && cfg[k] != null) el.value = cfg[k]; });
@@ -267,6 +268,14 @@
     const badPort = !/^\d{1,5}$/.test(port.value.trim());
     port.setAttribute("aria-invalid", String(badPort));
     if (badPort) { port.focus(); return toast("Port geçersiz", true); }
+    // Boş bırakılan süre/limit alanı varsayılana döner (placeholder)
+    for (const k of INT_FIELDS) {
+      const el = form.elements[k];
+      const bad = el.value.trim() !== "" && !/^\d{1,4}$/.test(el.value.trim());
+      el.setAttribute("aria-invalid", String(bad));
+      if (bad) { el.focus(); return toast("Sayı girin", true); }
+      if (!cfg[k]) cfg[k] = el.placeholder;
+    }
     Promise.resolve(api().save_config(cfg)).then(r => {
       if (r && r.ok === false) return toast(r.error || "Kaydedilemedi", true);
       fillForm(cfg); toast("Ayarlar kaydedildi");
@@ -318,7 +327,8 @@
     const cfg = {
       server: "vpn.example.com:10321", user: "ahmet.yilmaz", password: "Ornek2026!vpn",
       imap_host: "imap.example.com", imap_port: 993, email: "ahmet.yilmaz@example.com", email_password: "mailparolasi2026",
-      ping_target: "10.10.0.1", openconnect_path: "", server_cert: "", sudo_password: ""
+      ping_target: "off", ping_interval: 15, max_ping_fails: 3, reconnect_delay: 15,
+      openconnect_path: "", server_cert: "", extra_args: "--no-dtls", vpnc_script: "", sudo_password: ""
     };
     return {
       connect() {
