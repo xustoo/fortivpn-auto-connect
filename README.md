@@ -6,12 +6,12 @@ reads it from your mailbox over IMAP and submits it, so you don't have to type i
 
 - **No FortiClient required.** Uses the open-source clients `openfortivpn`
   (macOS) and `openconnect` with `--protocol=fortinet` (Windows).
-- **Automatic 2FA.** Watches your inbox (Carbonio, Zimbra or any IMAP server)
-  for the authentication email, extracts the code, submits it and marks the
-  message as read.
-- **Ignores stale codes.** Codes that were already used are blocklisted, so an
-  old email is never submitted. Slow mail delivery is handled with a
-  configurable timeout.
+- **Automatic 2FA.** Watches any IMAP mailbox for the authentication email,
+  extracts the code (4-8 digits by default, or your own regex), submits it and
+  marks the message as read. Optional sender/subject filters.
+- **Ignores stale codes.** Only mail that arrives after the connection attempt
+  starts is considered, so an old email is never submitted. Slow mail delivery
+  is handled with a configurable timeout.
 - **Keep-alive.** Optionally monitors the tunnel and reconnects when it drops.
 - **Status panel.** Shows the server, user, last 2FA code and connection uptime.
 - **Cross-platform.** Runs on macOS and Windows.
@@ -20,7 +20,7 @@ reads it from your mailbox over IMAP and submits it, so you don't have to type i
 
 1. The app starts `openfortivpn` or `openconnect` with your credentials.
 2. When the gateway requests a token, it polls your mailbox over IMAPS for a
-   new code that it has not used before.
+   new email and extracts the code from it.
 3. The code is written to the VPN client's input and the email is marked as read.
 4. If keep-alive is enabled, the app pings an internal host and restarts the
    tunnel after repeated failures.
@@ -123,7 +123,7 @@ Example:
 
 ```ini
 # VPN
-VPN_SERVER=vpn.example.com:10321
+VPN_SERVER=vpn.example.com:443
 VPN_USER=your_username
 VPN_PASS=your_vpn_password
 
@@ -148,7 +148,7 @@ VPN_SERVERCERT=
 
 | Variable | Description | Example |
 | :--- | :--- | :--- |
-| `VPN_SERVER` | FortiGate gateway host and port | `vpn.example.com:10321` |
+| `VPN_SERVER` | FortiGate gateway host and port | `vpn.example.com:443` |
 | `VPN_USER` | VPN username | `your_username` |
 | `VPN_PASS` | VPN password | |
 | `IMAP_SERVER` | Mail server that receives the 2FA email | `mail.example.com` |
@@ -156,6 +156,10 @@ VPN_SERVERCERT=
 | `IMAP_USER` | Mailbox that receives the 2FA email | `you@example.com` |
 | `IMAP_PASS` | Mailbox password | |
 | `MAIL_TIMEOUT` | Maximum time to wait for the 2FA email, in seconds | `90` |
+| `MAIL_FROM_CONTAINS` | Only read 2FA mail whose sender contains this text. Empty = any sender | `fortinet.com` |
+| `MAIL_SUBJECT_CONTAINS` | Only read 2FA mail whose subject contains this text. Empty = any subject | `AuthCode` |
+| `MAIL_CODE_REGEX` | Custom pattern for the code; uses the `(?P<code>…)` group, else group 1, else the whole match. Empty = automatic: the number next to a word like *code*, *OTP*, *kod*, *doğrulama* | `token code is (\d+)` |
+| `MAIL_CODE_MIN_LEN` / `MAIL_CODE_MAX_LEN` | Digit range the automatic detection accepts | `4` / `8` |
 | `PING_TARGET` | Internal IP to ping for keep-alive, or `off` to disable | `off` |
 | `PING_INTERVAL` | Seconds between keep-alive pings | `15` |
 | `MAX_PING_FAILS` | Consecutive failed pings before reconnecting | `3` |

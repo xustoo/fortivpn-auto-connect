@@ -1,1 +1,1 @@
-"""Shared, platform-neutral foundation for the root app and Sesame."""
+"""Shared, platform-neutral foundation (config, elevation)."""

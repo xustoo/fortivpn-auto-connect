@@ -199,7 +199,7 @@ LAUNCHER_EOF
     <key>CFBundleExecutable</key>
     <string>FortiVPN</string>
     <key>CFBundleIdentifier</key>
-    <string>com.kolaysoft.fortivpn</string>
+    <string>io.github.fortivpn-auto-connect</string>
     <key>CFBundleName</key>
     <string>FortiVPN</string>
     <key>CFBundlePackageType</key>

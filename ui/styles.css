@@ -495,6 +495,12 @@ body[data-state="error"] .err { display: flex; }
 .helper { font-size: var(--fs-label); line-height: 14px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .ka-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.otp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px; gap: 12px; align-items: start; }
+.otp-test { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.otp-result { min-width: 0; font-size: var(--fs-label); line-height: 14px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.otp-result .token-code { margin-right: 6px; }
+.otp-result.is-error { color: var(--danger); }
+.input-mono { font-family: var(--font-mono); }
 body[data-os="mac"] .only-win, body[data-os="win"] .only-mac { display: none; }
 
 .input {
