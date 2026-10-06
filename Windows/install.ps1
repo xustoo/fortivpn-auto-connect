@@ -87,4 +87,4 @@ Write-Host ""
 
 Write-Host ""
 Write-Ok "Web kurulumu tamamlandi."
-Write-Host "Masaustundeki 'FortiVPN_Baslat.bat' dosyasina cift tiklayarak calistirabilirsiniz." -ForegroundColor Cyan
+Write-Host "Masaustundeki 'FortiVPN' kisayoluna cift tiklayarak calistirabilirsiniz." -ForegroundColor Cyan

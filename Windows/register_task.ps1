@@ -2,12 +2,14 @@
 # seferde yapar:
 #   1) (istege bagli) openconnect installer'ini sessiz modda calistirir
 #   2) "en yuksek yetkiyle" calisan, istek uzerine (on-demand) baslatilan bir
-#      Gorev Zamanlayici gorevi kaydeder. Masaustu kisayolu bu gorevi
-#      `schtasks /run` ile tetikler -> UAC cikmaz.
+#      Gorev Zamanlayici gorevi kaydeder. Uygulama yonetici olmadan acilirsa
+#      bu gorevi `schtasks /run` ile tetikler -> UAC cikmaz (core/elevation.py).
 # Parametrelerden hangisi verilirse yalnizca o adim yapilir.
+# FortiVPN-Setup.exe gorevi -AppExe ile kurulu FortiVPN.exe icin kaydeder.
 param(
     [string]$PythonExe,
     [string]$ProjectDir,
+    [string]$AppExe,
     [string]$OpenConnectInstaller,
     [string]$UserName = "$env:USERDOMAIN\$env:USERNAME"
 )
@@ -23,6 +25,7 @@ if (-not $isAdmin) {
     $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -UserName `"$UserName`""
     if ($PythonExe)            { $argList += " -PythonExe `"$PythonExe`"" }
     if ($ProjectDir)           { $argList += " -ProjectDir `"$ProjectDir`"" }
+    if ($AppExe)               { $argList += " -AppExe `"$AppExe`"" }
     if ($OpenConnectInstaller) { $argList += " -OpenConnectInstaller `"$OpenConnectInstaller`"" }
     try {
         $p = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList $argList
@@ -52,13 +55,17 @@ if ($OpenConnectInstaller) {
     }
 }
 
-if ($PythonExe -and $ProjectDir) {
+if ($AppExe -or ($PythonExe -and $ProjectDir)) {
     try {
-        $pythonw = Join-Path (Split-Path $PythonExe -Parent) "pythonw.exe"
-        if (-not (Test-Path $pythonw)) { $pythonw = $PythonExe }
+        if ($AppExe) {
+            $action = New-ScheduledTaskAction -Execute $AppExe -WorkingDirectory (Split-Path $AppExe -Parent)
+        } else {
+            $pythonw = Join-Path (Split-Path $PythonExe -Parent) "pythonw.exe"
+            if (-not (Test-Path $pythonw)) { $pythonw = $PythonExe }
 
-        $action    = New-ScheduledTaskAction -Execute $pythonw `
+            $action = New-ScheduledTaskAction -Execute $pythonw `
                         -Argument "`"$(Join-Path $ProjectDir 'main.py')`"" -WorkingDirectory $ProjectDir
+        }
         $principal = New-ScheduledTaskPrincipal -UserId $UserName -LogonType Interactive -RunLevel Highest
         # Pil ayarlari kapali olmazsa dizustunde gorev "Queued"da takilir.
         $settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `

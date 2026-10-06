@@ -6,12 +6,12 @@ os.getenv.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 from dotenv import load_dotenv, set_key
 
-APP_DIR = Path(__file__).resolve().parent.parent
-ENV_PATH = APP_DIR / ".env"
+from core.paths import DATA_DIR
+
+ENV_PATH = DATA_DIR / ".env"
 
 # Eski sürümlerin varsayılan olarak .env'e yazdığı, yalnızca 6 haneli kodu yakalayan
 # regex; kullanıcı ayarı değil, "tanımsız" sayılır.

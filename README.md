@@ -44,7 +44,28 @@ You can also clone the repository and double-click `Kurulum.command`.
 
 ### Windows
 
-Run in PowerShell:
+Download **[FortiVPN-Setup.exe](https://github.com/xustoo/fortivpn-auto-connect/releases/latest/download/FortiVPN-Setup.exe)**
+from the [latest release](https://github.com/xustoo/fortivpn-auto-connect/releases/latest)
+and run it. Python is not needed. The setup wizard asks for administrator
+rights once, then:
+
+- installs FortiVPN to `C:\Program Files\FortiVPN`;
+- installs the bundled `openconnect` CLI (v9.21, including the Wintun driver)
+  if it is missing;
+- registers the `FortiVPN-AutoConnect` scheduled task, so the app starts
+  elevated without a UAC prompt;
+- adds Start menu and (optionally) desktop shortcuts, and an uninstaller under
+  *Settings > Apps*.
+
+Enter your VPN and mail settings in the app on first launch. The installed
+app stores them in `%APPDATA%\FortiVPN\.env`.
+
+The installer is not code-signed, so Windows SmartScreen may warn about it.
+Choose **More info > Run anyway** to continue.
+
+#### Script installer
+
+Alternatively, run in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/xustoo/fortivpn-auto-connect/main/Windows/install.ps1 | iex
@@ -62,7 +83,7 @@ The installer:
 - registers a `FortiVPN-AutoConnect` scheduled task that runs the app with
   administrator rights;
 - creates a `.env` file from `.env.example`;
-- puts a `FortiVPN_Baslat.bat` launcher on your desktop.
+- puts a `FortiVPN` shortcut on your desktop.
 
 Installing openconnect and registering the task happen in a single elevated
 step, so Windows shows **one** UAC prompt during setup. If the prompt does not
@@ -183,17 +204,18 @@ Use any of the following:
 
 ### Windows
 
-Double-click `FortiVPN_Baslat.bat` on your desktop, or run:
+Double-click the `FortiVPN` shortcut on your desktop or in the Start menu, or run:
 
 ```cmd
 python main.py
 ```
 
 openconnect needs administrator rights to create the Wintun network adapter.
-The desktop launcher starts the app through the `FortiVPN-AutoConnect`
-scheduled task, which already runs elevated, so no UAC prompt is shown. If the
-task is missing or the app is started another way, the app relaunches itself
-as administrator and Windows shows a UAC prompt.
+When the app starts without administrator rights, it starts itself again
+through the `FortiVPN-AutoConnect` scheduled task, which already runs
+elevated, so no UAC prompt is shown. If the task is missing, or was
+registered for another copy of the app, the app relaunches itself as
+administrator and Windows shows a UAC prompt.
 
 ## Project Structure
 
@@ -204,6 +226,7 @@ fortivpn-auto-connect/
 ├── imap_client.py           # Mailbox polling and 2FA code extraction
 ├── core/
 │   ├── config.py            # .env loading and saving
+│   ├── paths.py             # Bundled files and data folder (source vs. installed build)
 │   └── elevation.py         # Windows administrator elevation
 ├── ui/                      # Interface (plain HTML, CSS and JS)
 ├── install.sh               # macOS installer
@@ -211,12 +234,30 @@ fortivpn-auto-connect/
 ├── FortiVPN_Baslat.command  # macOS launcher
 ├── FortiVPN.app             # macOS app bundle
 ├── Windows/
+│   ├── installer/           # FortiVPN-Setup.exe: Inno Setup wizard and build script
+│   ├── FortiVPN.ico         # App and shortcut icon
 │   ├── install.ps1          # Windows web installer
 │   ├── Kurulum.bat          # Windows setup script
 │   └── register_task.ps1    # Elevated setup step: openconnect install and scheduled task
 ├── requirements.txt
 └── .env.example
 ```
+
+## Building the Windows Installer
+
+Pushing a `v*` tag (for example `v1.0.0`) runs the
+[Windows installer workflow](.github/workflows/windows-installer.yml), which
+builds `FortiVPN-Setup.exe` and attaches it to the GitHub Release for that tag.
+
+To build it locally, install [Inno Setup 6](https://jrsoftware.org/isdl.php)
+and run from the project root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Windows\installer\build.ps1 -Version 1.0.0
+```
+
+The script bundles the app with PyInstaller, downloads the openconnect
+installer and checks its SHA-256 hash, then writes `build\FortiVPN-Setup.exe`.
 
 ## Security
 
