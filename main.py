@@ -47,8 +47,13 @@ FIELD_MAP = {
     "email": "IMAP_USER",
     "email_password": "IMAP_PASS",
     "ping_target": "PING_TARGET",
+    "ping_interval": "PING_INTERVAL",
+    "max_ping_fails": "MAX_PING_FAILS",
+    "reconnect_delay": "RECONNECT_DELAY",
     "openconnect_path": "OPENCONNECT_EXE",
     "server_cert": "VPN_SERVERCERT",
+    "extra_args": "VPN_EXTRA_ARGS",
+    "vpnc_script": "VPNC_SCRIPT",
     "sudo_password": "MAC_SUDO_PASS",
 }
 

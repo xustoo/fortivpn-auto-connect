@@ -211,11 +211,6 @@
           <fieldset class="card card-adv">
             <legend class="card-h label">Gelişmiş</legend>
             <div class="adv-grid">
-              <div class="field">
-                <label class="label" for="f-ping">Canlılık ping hedefi</label>
-                <input class="input" id="f-ping" name="ping_target" spellcheck="false" value="off" placeholder="off" aria-describedby="h-ping">
-                <span class="helper" id="h-ping">IP veya alan adı (kapalıysa 'off')</span>
-              </div>
               <div class="field only-win">
                 <label class="label" for="f-oc">openconnect.exe yolu</label>
                 <input class="input" id="f-oc" name="openconnect_path" spellcheck="false" placeholder="C:\Program Files\OpenConnect\openconnect.exe" aria-describedby="h-oc">
@@ -226,6 +221,16 @@
                 <input class="input" id="f-cert" name="server_cert" spellcheck="false" placeholder="pin-sha256:…" aria-describedby="h-cert">
                 <span class="helper" id="h-cert">İsteğe bağlı</span>
               </div>
+              <div class="field only-win">
+                <label class="label" for="f-extra">openconnect ek parametreleri</label>
+                <input class="input" id="f-extra" name="extra_args" spellcheck="false" placeholder="--no-dtls" aria-describedby="h-extra">
+                <span class="helper" id="h-extra">Örn. --no-dtls (tünel bağlı ama trafik geçmiyorsa)</span>
+              </div>
+              <div class="field only-win">
+                <label class="label" for="f-script">vpnc-script yolu</label>
+                <input class="input" id="f-script" name="vpnc_script" spellcheck="false" placeholder="vpnc-script-win.js" aria-describedby="h-script">
+                <span class="helper" id="h-script">Boşsa openconnect varsayılanı</span>
+              </div>
               <div class="field only-mac">
                 <label class="label" for="f-sudo">Sudo parolası</label>
                 <div class="input-wrap">
@@ -233,6 +238,31 @@
                   <button class="reveal" type="button" data-reveal="f-sudo" aria-label="Parolayı göster" title="Göster"><svg class="ico ico-16"><use href="#i-eye"/></svg></button>
                 </div>
                 <span class="helper">Tünel kurulumu için gerekir</span>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="card card-adv">
+            <legend class="card-h label">Canlılık ve yeniden bağlanma</legend>
+            <div class="ka-grid">
+              <div class="field">
+                <label class="label" for="f-ping">Ping hedefi</label>
+                <input class="input" id="f-ping" name="ping_target" spellcheck="false" value="off" placeholder="off" aria-describedby="h-ping">
+                <span class="helper" id="h-ping">IP, alan adı veya 'off'</span>
+              </div>
+              <div class="field">
+                <label class="label" for="f-pint">Ping aralığı (sn)</label>
+                <input class="input" id="f-pint" name="ping_interval" inputmode="numeric" placeholder="15" aria-describedby="h-pint">
+                <span class="helper" id="h-pint">En az 5</span>
+              </div>
+              <div class="field">
+                <label class="label" for="f-pfail">Ping hata limiti</label>
+                <input class="input" id="f-pfail" name="max_ping_fails" inputmode="numeric" placeholder="3" aria-describedby="h-pfail">
+                <span class="helper" id="h-pfail">Art arda; en az 3</span>
+              </div>
+              <div class="field">
+                <label class="label" for="f-recon">Tekrar deneme (sn)</label>
+                <input class="input" id="f-recon" name="reconnect_delay" inputmode="numeric" placeholder="15" aria-describedby="h-recon">
+                <span class="helper" id="h-recon">Kopunca bu kadar bekler</span>
               </div>
             </div>
           </fieldset>
