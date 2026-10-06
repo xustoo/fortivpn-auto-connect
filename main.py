@@ -26,6 +26,7 @@ from pathlib import Path
 
 import webview
 
+from imap_client import MailOptions, probe_latest_code
 from vpn_worker import VPNWorker
 from core import config as core_config
 from core import elevation
@@ -46,6 +47,11 @@ FIELD_MAP = {
     "imap_port": "IMAP_PORT",
     "email": "IMAP_USER",
     "email_password": "IMAP_PASS",
+    "mail_from": "MAIL_FROM_CONTAINS",
+    "mail_subject": "MAIL_SUBJECT_CONTAINS",
+    "code_regex": "MAIL_CODE_REGEX",
+    "code_min_len": "MAIL_CODE_MIN_LEN",
+    "code_max_len": "MAIL_CODE_MAX_LEN",
     "ping_target": "PING_TARGET",
     "ping_interval": "PING_INTERVAL",
     "max_ping_fails": "MAX_PING_FAILS",
@@ -130,16 +136,41 @@ class Api:
         self._config = self._load_config()
         return {js: self._config.get(env, "") for js, env in FIELD_MAP.items()}
 
+    def _merged_config(self, values: dict) -> dict:
+        cfg = dict(self._config)
+        for js, env in FIELD_MAP.items():
+            if js in values:
+                cfg[env] = str(values[js]).strip()
+        return cfg
+
     def save_config(self, values: dict) -> dict:
+        cfg = self._merged_config(values)
         try:
-            for js, env in FIELD_MAP.items():
-                if js in values:
-                    self._config[env] = str(values[js]).strip()
+            MailOptions.from_config(cfg)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        try:
+            self._config = cfg
             core_config.save(self._config)
         except Exception as exc:
             return {"ok": False, "error": f"Kaydedilemedi: {exc}"}
         self._log("Ayarlar güncellendi.", "warning")
         return {"ok": True}
+
+    def test_mail(self, values: dict) -> dict:
+        """Formdaki (kaydedilmemiş olabilir) ayarlarla son maillerden kod çıkarmayı dener."""
+        cfg = self._merged_config(values)
+        try:
+            opts = MailOptions.from_config(cfg)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        if not core_config.mail_ready(cfg):
+            return {"ok": False, "error": "IMAP sunucusu, e-posta ve parola gerekli"}
+        try:
+            port = int(cfg.get("IMAP_PORT") or 993)
+        except ValueError:
+            return {"ok": False, "error": "Port geçersiz"}
+        return probe_latest_code(cfg["IMAP_SERVER"], port, cfg["IMAP_USER"], cfg["IMAP_PASS"], opts)
 
     # -------------------------------------------------------------- VPN -----
     def connect(self) -> bool:

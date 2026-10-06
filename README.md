@@ -156,6 +156,10 @@ VPN_SERVERCERT=
 | `IMAP_USER` | Mailbox that receives the 2FA email | `you@example.com` |
 | `IMAP_PASS` | Mailbox password | |
 | `MAIL_TIMEOUT` | Maximum time to wait for the 2FA email, in seconds | `90` |
+| `MAIL_FROM_CONTAINS` | Only read 2FA mail whose sender contains this text. Empty = any sender | `fortinet.com` |
+| `MAIL_SUBJECT_CONTAINS` | Only read 2FA mail whose subject contains this text. Empty = any subject | `AuthCode` |
+| `MAIL_CODE_REGEX` | Custom pattern for the code; uses the `(?P<code>…)` group, else group 1, else the whole match. Empty = automatic: the number next to a word like *code*, *OTP*, *kod*, *doğrulama* | `token code is (\d+)` |
+| `MAIL_CODE_MIN_LEN` / `MAIL_CODE_MAX_LEN` | Digit range the automatic detection accepts | `4` / `8` |
 | `PING_TARGET` | Internal IP to ping for keep-alive, or `off` to disable | `off` |
 | `PING_INTERVAL` | Seconds between keep-alive pings | `15` |
 | `MAX_PING_FAILS` | Consecutive failed pings before reconnecting | `3` |

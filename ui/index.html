@@ -209,6 +209,40 @@
             </fieldset>
           </div>
           <fieldset class="card card-adv">
+            <legend class="card-h label">2FA kodu tanıma</legend>
+            <div class="adv-grid">
+              <div class="field">
+                <label class="label" for="f-mfrom">Gönderen içerir</label>
+                <input class="input" id="f-mfrom" name="mail_from" spellcheck="false" placeholder="noreply@sirket.com" aria-describedby="h-mfrom">
+                <span class="helper" id="h-mfrom">Boşsa her gönderen</span>
+              </div>
+              <div class="field">
+                <label class="label" for="f-msubj">Konu içerir</label>
+                <input class="input" id="f-msubj" name="mail_subject" spellcheck="false" placeholder="AuthCode" aria-describedby="h-msubj">
+                <span class="helper" id="h-msubj">Boşsa her konu</span>
+              </div>
+            </div>
+            <div class="otp-grid">
+              <div class="field">
+                <label class="label" for="f-regex">Kod regex'i</label>
+                <input class="input input-mono" id="f-regex" name="code_regex" spellcheck="false" placeholder="code is (\d+)" aria-describedby="h-regex">
+                <span class="helper" id="h-regex">Boşsa otomatik: “kod / code / OTP” yanındaki sayı</span>
+              </div>
+              <div class="field">
+                <label class="label" for="f-cmin">En az hane</label>
+                <input class="input" id="f-cmin" name="code_min_len" inputmode="numeric" placeholder="4">
+              </div>
+              <div class="field">
+                <label class="label" for="f-cmax">En çok hane</label>
+                <input class="input" id="f-cmax" name="code_max_len" inputmode="numeric" placeholder="8">
+              </div>
+            </div>
+            <div class="otp-test">
+              <button class="btn btn-secondary btn-sm" type="button" id="btnTestMail">Son maili test et</button>
+              <span class="otp-result" id="testMailResult" role="status" aria-live="polite"></span>
+            </div>
+          </fieldset>
+          <fieldset class="card card-adv">
             <legend class="card-h label">Gelişmiş</legend>
             <div class="adv-grid">
               <div class="field only-win">

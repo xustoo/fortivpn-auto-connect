@@ -231,8 +231,8 @@
 
   /* ---------- Settings ---------- */
   const form = $("#settingsForm");
-  const FIELDS = ["server", "user", "password", "imap_host", "imap_port", "email", "email_password", "ping_target", "ping_interval", "max_ping_fails", "reconnect_delay", "openconnect_path", "server_cert", "extra_args", "vpnc_script", "sudo_password"];
-  const INT_FIELDS = ["ping_interval", "max_ping_fails", "reconnect_delay"];
+  const FIELDS = ["server", "user", "password", "imap_host", "imap_port", "email", "email_password", "ping_target", "ping_interval", "max_ping_fails", "reconnect_delay", "openconnect_path", "server_cert", "extra_args", "vpnc_script", "sudo_password", "mail_from", "mail_subject", "code_regex", "code_min_len", "code_max_len"];
+  const INT_FIELDS = ["ping_interval", "max_ping_fails", "reconnect_delay", "code_min_len", "code_max_len"];
   function fillForm(cfg) {
     S.config = Object.assign({}, cfg);
     FIELDS.forEach(k => { const el = form.elements[k]; if (el && cfg[k] != null) el.value = cfg[k]; });
@@ -281,6 +281,28 @@
       fillForm(cfg); toast("Ayarlar kaydedildi");
     }).catch(err => toast(String(err), true));
   });
+  const testBtn = $("#btnTestMail"), testOut = $("#testMailResult");
+  testBtn.addEventListener("click", () => {
+    const a = api();
+    if (!a.test_mail) return;
+    testBtn.disabled = true;
+    testOut.classList.remove("is-error");
+    testOut.textContent = "Mailler taranıyor…";
+    const cfg = readForm();
+    INT_FIELDS.forEach(k => { if (!cfg[k]) cfg[k] = form.elements[k].placeholder; });
+    Promise.resolve(a.test_mail(cfg)).then(r => {
+      testOut.textContent = "";
+      testOut.classList.toggle("is-error", !r.ok);
+      if (r.ok) {
+        const code = Object.assign(document.createElement("span"), { className: "token-code", textContent: r.code });
+        testOut.append(code, `${r.where}, ${r.reason} · ${r.subject || "(konusuz)"}`);
+      } else {
+        testOut.textContent = r.subject ? `${r.error} · ${r.subject}` : r.error;
+      }
+      testOut.title = r.from ? `${r.from} · ${r.date || ""}` : "";
+    }).catch(err => { testOut.classList.add("is-error"); testOut.textContent = String(err); })
+      .finally(() => { testBtn.disabled = false; });
+  });
   $("#btnCancel").addEventListener("click", () => { if (S.config) fillForm(S.config); go("connect"); });
 
   /* ---------- Show / hide rail ----------
@@ -328,7 +350,8 @@
       server: "vpn.example.com:10321", user: "ahmet.yilmaz", password: "Ornek2026!vpn",
       imap_host: "imap.example.com", imap_port: 993, email: "ahmet.yilmaz@example.com", email_password: "mailparolasi2026",
       ping_target: "off", ping_interval: 15, max_ping_fails: 3, reconnect_delay: 15,
-      openconnect_path: "", server_cert: "", extra_args: "--no-dtls", vpnc_script: "", sudo_password: ""
+      openconnect_path: "", server_cert: "", extra_args: "--no-dtls", vpnc_script: "", sudo_password: "",
+      mail_from: "", mail_subject: "", code_regex: "", code_min_len: 4, code_max_len: 8
     };
     return {
       connect() {
@@ -342,7 +365,8 @@
       },
       disconnect() { timers.forEach(clearTimeout); timers = []; onLog("Bağlantı kullanıcı tarafından kesildi", "info"); return true; },
       get_config() { return Object.assign({}, cfg); },
-      save_config(c) { Object.assign(cfg, c); return { ok: true }; }
+      save_config(c) { Object.assign(cfg, c); return { ok: true }; },
+      test_mail() { return new Promise(r => setTimeout(() => r({ ok: true, code: "4821", where: "konu", reason: "anahtar kelimenin yanında", subject: "Doğrulama kodunuz: 4821", from: "noreply@example.com" }), 600)); }
     };
   })();
 

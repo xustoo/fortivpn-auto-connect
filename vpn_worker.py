@@ -16,7 +16,7 @@ import signal
 import tempfile
 from datetime import datetime, timezone
 from typing import Optional, Callable
-from imap_client import fetch_token_from_imap, get_latest_email_id, create_imap_session
+from imap_client import MailOptions, fetch_token_from_imap, create_imap_session
 
 
 class VPNWorker(threading.Thread):
@@ -186,12 +186,20 @@ class VPNWorker(threading.Thread):
         user = self.config.get("VPN_USER", "")
         password = self.config.get("VPN_PASS", "")
 
+        try:
+            mail_opts = MailOptions.from_config(self.config)
+        except ValueError as exc:
+            self.log(f"HATA: E-posta ayarları geçersiz - {exc}")
+            self.on_status_change("2FA Alınamadı", "#ed8796")
+            return False
+
         self.log("IMAP: Referans e-posta ve aktif oturum hazırlanıyor...")
         imap_session, baseline_id = create_imap_session(
             imap_server=self.config.get("IMAP_SERVER", ""),
             imap_port=int(self.config.get("IMAP_PORT", "993")),
             imap_user=self.config.get("IMAP_USER", ""),
-            imap_pass=self.config.get("IMAP_PASS", "")
+            imap_pass=self.config.get("IMAP_PASS", ""),
+            opts=mail_opts,
         )
 
         sudo_pass = self.config.get("MAC_SUDO_PASS", "")
@@ -464,7 +472,8 @@ class VPNWorker(threading.Thread):
                     timeout_sec=int(self.config.get("MAIL_TIMEOUT", "45")),
                     log_callback=self.log,
                     stop_check=lambda: self._stop_event.is_set(),
-                    existing_mail_session=imap_session
+                    existing_mail_session=imap_session,
+                    opts=mail_opts,
                 )
 
                 if not token_code:

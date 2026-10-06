@@ -16,6 +16,10 @@ ENV_PATH = APP_DIR / ".env"
 
 _MIGRATED_MARKER = "SESAME_CONFIG_MIGRATED"
 
+# Eski sürümlerin varsayılan olarak .env'e yazdığı, yalnızca 6 haneli kodu yakalayan
+# regex; kullanıcı ayarı değil, "tanımsız" sayılır.
+_LEGACY_CODE_REGEX = r"(?<!\d)(\d{6})(?!\d)"
+
 # key -> default value (always strings; callers parse ints/bools/JSON as needed)
 _DEFAULTS: dict[str, str] = {
     # -- VPN (shared) --
@@ -40,8 +44,10 @@ _DEFAULTS: dict[str, str] = {
     "IMAP_PASS": "",
     "MAIL_TIMEOUT": "60",
     "MAIL_FROM_CONTAINS": "",
-    "MAIL_SUBJECT_CONTAINS": "AuthCode:",
-    "MAIL_CODE_REGEX": r"(?<!\d)(\d{6})(?!\d)",
+    "MAIL_SUBJECT_CONTAINS": "",
+    "MAIL_CODE_REGEX": "",  # boşsa anahtar kelime yakınındaki MIN..MAX haneli sayı alınır
+    "MAIL_CODE_MIN_LEN": "4",
+    "MAIL_CODE_MAX_LEN": "8",
     "MAIL_LOOKBACK_SECONDS": "90",
     "MAIL_USE_SSL": "true",
     "MAIL_MAILBOX": "INBOX",
@@ -68,7 +74,10 @@ def load() -> dict:
     `config.json` + keyring install into it the first time this runs."""
     load_dotenv(ENV_PATH, override=True)
     _migrate_legacy_sesame_config()
-    return {key: os.getenv(key, default) for key, default in _DEFAULTS.items()}
+    cfg = {key: os.getenv(key, default) for key, default in _DEFAULTS.items()}
+    if cfg["MAIL_CODE_REGEX"] == _LEGACY_CODE_REGEX:
+        cfg["MAIL_CODE_REGEX"] = ""
+    return cfg
 
 
 def save(cfg: dict) -> None:
