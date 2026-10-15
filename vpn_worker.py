@@ -236,56 +236,153 @@ class VPNWorker(threading.Thread):
 
             cmd.append(server)
         else:
-            openfortivpn_bin = shutil.which("openfortivpn") or "/opt/homebrew/bin/openfortivpn"
-            if not os.path.exists(openfortivpn_bin):
-                self.log("HATA: openfortivpn bulunamadı!")
-                self.on_status_change("openfortivpn Eksik", "#ed8796")
-                self.fatal_error = True
-                return False
+            # ── Mac backend seçimi ─────────────────────────────────────────────
+            # VPN_BACKEND=openfortivpn  → openfortivpn (varsayılan, sadece FortiGate)
+            # VPN_BACKEND=openconnect   → openconnect  (FortiGate + Cisco AnyConnect
+            #                             + Pulse/Ivanti + GlobalProtect + F5 BigIP ...)
+            # VPN_BACKEND=auto          → openconnect varsa openconnect, yoksa openfortivpn
+            mac_backend = (self.config.get("VPN_BACKEND") or "auto").strip().lower()
 
-            # sudo yetkisini bağımsız olarak doğrula ve timestamp'i tazele
-            # Böylece openfortivpn stdin'ine ASLA sudo parolası karışmaz!
-            sudo_ok = False
-            test_res = subprocess.run(["sudo", "-n", "true"], capture_output=True)
-            if test_res.returncode == 0:
-                sudo_ok = True
-            elif sudo_pass:
-                auth_res = subprocess.run(
-                    ["sudo", "-S", "-v"],
-                    input=f"{sudo_pass}\n".encode("utf-8"),
-                    capture_output=True
-                )
-                if auth_res.returncode == 0:
-                    sudo_ok = True
-                else:
-                    self.log("HATA: Girilen Mac yönetici parolası geçersiz!")
-                    self.on_status_change("Hatalı Mac Parolası", "#ed8796")
+            # openconnect binary ara
+            oc_bin = (
+                self.config.get("OPENCONNECT_BIN") or ""
+            ).strip() or shutil.which("openconnect") or "/opt/homebrew/bin/openconnect" or "/usr/local/bin/openconnect"
+            oc_available = bool(oc_bin and os.path.isfile(oc_bin))
+
+            # openfortivpn binary ara
+            ofv_bin = (
+                self.config.get("OPENFORTIVPN_BIN") or ""
+            ).strip() or shutil.which("openfortivpn") or "/opt/homebrew/bin/openfortivpn" or "/usr/local/bin/openfortivpn"
+            ofv_available = bool(ofv_bin and os.path.isfile(ofv_bin))
+
+            # Kullanılacak backend'i belirle
+            if mac_backend == "openconnect":
+                use_openconnect = True
+            elif mac_backend == "openfortivpn":
+                use_openconnect = False
+            else:  # "auto": openconnect öncelikli
+                use_openconnect = oc_available
+
+            if use_openconnect:
+                # ── openconnect (çok protokollü) ───────────────────────────────
+                if not oc_available:
+                    self.log("HATA: openconnect bulunamadı! Homebrew ile kurun: brew install openconnect")
+                    self.log("      Veya .env dosyasında OPENCONNECT_BIN yolunu belirtin.")
+                    self.on_status_change("openconnect Eksik", "#ed8796")
+                    self.fatal_error = True
                     return False
 
-            if not sudo_ok:
-                if self.get_sudo_pass_callback:
-                    self.log("Ağ tüneli oluşturmak için Mac parolası isteniyor...")
-                    sudo_pass = self.get_sudo_pass_callback()
-                    if sudo_pass:
-                        self.config["MAC_SUDO_PASS"] = sudo_pass
-                        auth_res = subprocess.run(
-                            ["sudo", "-S", "-v"],
-                            input=f"{sudo_pass}\n".encode("utf-8"),
-                            capture_output=True
-                        )
-                        if auth_res.returncode == 0:
-                            sudo_ok = True
-                        else:
-                            self.log("HATA: Girilen Mac yönetici parolası geçersiz!")
-                            self.on_status_change("Hatalı Mac Parolası", "#ed8796")
-                            return False
+                protocol = (self.config.get("VPN_PROTOCOL") or "fortinet").strip().lower()
+                self.log(f"[VPN] Backend: openconnect  |  Protokol: {protocol}")
+
+                # openconnect macOS'ta tun arayüzü oluşturmak için sudo gerektirir
+                sudo_ok = False
+                test_res = subprocess.run(["sudo", "-n", "true"], capture_output=True)
+                if test_res.returncode == 0:
+                    sudo_ok = True
+                elif sudo_pass:
+                    auth_res = subprocess.run(
+                        ["sudo", "-S", "-v"],
+                        input=f"{sudo_pass}\n".encode("utf-8"),
+                        capture_output=True
+                    )
+                    if auth_res.returncode == 0:
+                        sudo_ok = True
                     else:
-                        self.log("HATA: Mac parolası girilmedi.")
-                        self.on_status_change("Yetki İptal", "#ed8796")
+                        self.log("HATA: Girilen Mac yönetici parolası geçersiz!")
+                        self.on_status_change("Hatalı Mac Parolası", "#ed8796")
                         return False
 
-            conf_path = self._prepare_openfortivpn_config()
-            cmd = ["sudo", "-n", openfortivpn_bin, "-c", conf_path]
+                if not sudo_ok:
+                    if self.get_sudo_pass_callback:
+                        self.log("Ağ tüneli oluşturmak için Mac parolası isteniyor...")
+                        sudo_pass = self.get_sudo_pass_callback()
+                        if sudo_pass:
+                            self.config["MAC_SUDO_PASS"] = sudo_pass
+                            auth_res = subprocess.run(
+                                ["sudo", "-S", "-v"],
+                                input=f"{sudo_pass}\n".encode("utf-8"),
+                                capture_output=True
+                            )
+                            if auth_res.returncode == 0:
+                                sudo_ok = True
+                            else:
+                                self.log("HATA: Girilen Mac yönetici parolası geçersiz!")
+                                self.on_status_change("Hatalı Mac Parolası", "#ed8796")
+                                return False
+                        else:
+                            self.log("HATA: Mac parolası girilmedi.")
+                            self.on_status_change("Yetki İptal", "#ed8796")
+                            return False
+
+                cmd = ["sudo", "-n", oc_bin, f"--protocol={protocol}", "-u", user, "-v"]
+
+                servercert = self.config.get("VPN_SERVERCERT", "")
+                if servercert:
+                    cmd += ["--servercert", servercert]
+
+                import shlex
+                raw_extra = (self.config.get("VPN_EXTRA_ARGS") or "").strip()
+                if raw_extra:
+                    cmd += shlex.split(raw_extra)
+
+                cmd.append(server)
+
+            else:
+                # ── openfortivpn (varsayılan, yalnızca FortiGate) ──────────────
+                if not ofv_available:
+                    self.log("HATA: openfortivpn bulunamadı!")
+                    self.log("      Homebrew ile kurun: brew install openfortivpn")
+                    self.log("      Veya .env dosyasında OPENFORTIVPN_BIN yolunu belirtin.")
+                    self.on_status_change("openfortivpn Eksik", "#ed8796")
+                    self.fatal_error = True
+                    return False
+
+                self.log("[VPN] Backend: openfortivpn  |  Protokol: FortiGate")
+
+                # sudo yetkisini bağımsız olarak doğrula ve timestamp'i tazele
+                # Böylece openfortivpn stdin'ine ASLA sudo parolası karışmaz!
+                sudo_ok = False
+                test_res = subprocess.run(["sudo", "-n", "true"], capture_output=True)
+                if test_res.returncode == 0:
+                    sudo_ok = True
+                elif sudo_pass:
+                    auth_res = subprocess.run(
+                        ["sudo", "-S", "-v"],
+                        input=f"{sudo_pass}\n".encode("utf-8"),
+                        capture_output=True
+                    )
+                    if auth_res.returncode == 0:
+                        sudo_ok = True
+                    else:
+                        self.log("HATA: Girilen Mac yönetici parolası geçersiz!")
+                        self.on_status_change("Hatalı Mac Parolası", "#ed8796")
+                        return False
+
+                if not sudo_ok:
+                    if self.get_sudo_pass_callback:
+                        self.log("Ağ tüneli oluşturmak için Mac parolası isteniyor...")
+                        sudo_pass = self.get_sudo_pass_callback()
+                        if sudo_pass:
+                            self.config["MAC_SUDO_PASS"] = sudo_pass
+                            auth_res = subprocess.run(
+                                ["sudo", "-S", "-v"],
+                                input=f"{sudo_pass}\n".encode("utf-8"),
+                                capture_output=True
+                            )
+                            if auth_res.returncode == 0:
+                                sudo_ok = True
+                            else:
+                                self.log("HATA: Girilen Mac yönetici parolası geçersiz!")
+                                self.on_status_change("Hatalı Mac Parolası", "#ed8796")
+                                return False
+                        else:
+                            self.log("HATA: Mac parolası girilmedi.")
+                            self.on_status_change("Yetki İptal", "#ed8796")
+                            return False
+
+                conf_path = self._prepare_openfortivpn_config()
+                cmd = ["sudo", "-n", ofv_bin, "-c", conf_path]
 
         self.on_status_change("Bağlanıyor...", "#8aadf4")
         self.log(f"VPN başlatılıyor: {server} (Kullanıcı: {user})")

@@ -92,7 +92,7 @@ PY_VER="$("$PYTHON_BIN" --version 2>&1)"
 ok "$PY_VER — $PYTHON_BIN"
 
 # ── 3. openfortivpn ───────────────────────────────────────────────────────────
-hdr "3/5  openfortivpn (VPN motoru)"
+hdr "3/5  openfortivpn (FortiGate VPN motoru)"
 
 OFV_BIN="$(command -v openfortivpn 2>/dev/null || echo "")"
 if [ -z "$OFV_BIN" ]; then
@@ -106,6 +106,39 @@ else
     brew install openfortivpn
     OFV_BIN="$BREW_PREFIX/bin/openfortivpn"
     ok "openfortivpn kuruldu: $("$OFV_BIN" --version 2>&1 | head -1)"
+fi
+
+# -- openconnect (isteğe bağlı - FortiGate + Cisco AnyConnect + Pulse + GP + F5) --
+hdr "3.5/5  openconnect (opsiyonel - çoklu VPN protokolü desteği)"
+echo ""
+echo "  openconnect; FortiGate'e ek olarak Cisco AnyConnect, Pulse/Ivanti,"
+echo "  GlobalProtect, F5 BigIP gibi VPN protokollerini de destekler."
+echo ""
+read -p "  openconnect kurulsun mu? (e/H — varsayılan: Hayır): " INSTALL_OC
+echo ""
+
+OC_BIN="$(command -v openconnect 2>/dev/null || echo "")"
+if [ -z "$OC_BIN" ]; then
+    OC_BIN="$BREW_PREFIX/bin/openconnect"
+fi
+
+if [[ "$INSTALL_OC" =~ ^[eEyY]$ ]]; then
+    if [ -x "$OC_BIN" ]; then
+        ok "openconnect zaten mevcut: $("$OC_BIN" --version 2>&1 | head -1)"
+    else
+        info "openconnect kuruluyor (Homebrew)..."
+        brew install openconnect
+        OC_BIN="$BREW_PREFIX/bin/openconnect"
+        ok "openconnect kuruldu: $("$OC_BIN" --version 2>&1 | head -1)"
+    fi
+    warn "openconnect kullanmak için .env dosyasında: VPN_BACKEND=openconnect"
+    warn "Protokol seçimi için:                       VPN_PROTOCOL=fortinet (veya anyconnect, pulse, gp, f5)"
+else
+    if [ -x "$OC_BIN" ]; then
+        ok "openconnect zaten mevcut (atlandı)."
+    else
+        info "openconnect kurulmadı. İleride istersen: brew install openconnect"
+    fi
 fi
 
 # ── 4. Python sanal ortam ve bağımlılıklar ────────────────────────────────────

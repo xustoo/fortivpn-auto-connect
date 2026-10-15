@@ -25,7 +25,19 @@ _DEFAULTS: dict[str, str] = {
     "MAC_SUDO_PASS": "",
     "TRUSTED_CERT": "",
 
-    # -- VPN (openconnect backend - the only Windows VPN backend) --
+    # -- VPN backend seçimi (macOS) -----------------------------------------------
+    # VPN_BACKEND : auto | openfortivpn | openconnect
+    #   auto        → openconnect yüklüyse onu kullan, yoksa openfortivpn'e düş
+    #   openfortivpn→ her zaman openfortivpn (sadece FortiGate, varsayılan davranış)
+    #   openconnect → her zaman openconnect (FortiGate + AnyConnect + Pulse + GP + F5)
+    # VPN_PROTOCOL: openconnect --protocol=<değer>
+    #   fortinet (varsayılan) | anyconnect | pulse | gp | f5
+    # OPENCONNECT_BIN: openconnect binary'sinin tam yolu (boş = PATH'ten bul)
+    "VPN_BACKEND": "auto",
+    "VPN_PROTOCOL": "fortinet",
+    "OPENCONNECT_BIN": "",
+
+    # -- VPN (openconnect/openfortivpn ortak ayarlar) --
     "VPN_SERVERCERT": "",
     "OPENCONNECT_EXE": "",
     "VPNC_SCRIPT": "",
