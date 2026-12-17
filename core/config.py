@@ -78,7 +78,7 @@ _DEFAULTS: dict[str, str] = {
 def load() -> dict:
     """Load the flat config dict from `.env`, migrating a legacy Sesame
     `config.json` + keyring install into it the first time this runs."""
-    load_dotenv(ENV_PATH, override=True)
+    load_dotenv(ENV_PATH, override=True, encoding="utf-8")
     _migrate_legacy_sesame_config()
     return {key: os.getenv(key, default) for key, default in _DEFAULTS.items()}
 
@@ -93,7 +93,7 @@ def save(cfg: dict) -> None:
         val = cfg[key]
         if isinstance(val, bool):
             val = "true" if val else "false"
-        set_key(str(ENV_PATH), key, "" if val is None else str(val))
+        set_key(str(ENV_PATH), key, "" if val is None else str(val), encoding="utf-8")
 
 
 # ------------------------------------------------------------- helpers ------

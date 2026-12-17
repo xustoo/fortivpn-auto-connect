@@ -45,6 +45,20 @@ def _select_mailbox(mail: imaplib.IMAP4_SSL, mailbox: str = "INBOX") -> Tuple[bo
     return False, "INBOX"
 
 
+def _open_imap_client(
+    imap_server: str,
+    imap_port: int,
+    imap_user: str,
+    imap_pass: str,
+    timeout: int = 10
+) -> imaplib.IMAP4_SSL:
+    """UTF-8 destekli IMAP SSL oturumu açar (paroladaki Türkçe karakterler için)."""
+    mail = imaplib.IMAP4_SSL(imap_server, imap_port, timeout=timeout)
+    mail._encoding = "utf-8"
+    mail.login(imap_user, imap_pass)
+    return mail
+
+
 def create_imap_session(
     imap_server: str,
     imap_port: int,
@@ -59,8 +73,7 @@ def create_imap_session(
     bağlanma ve login süreleri (şirket ağında 4-6 saniye) tamamen bertaraf edilir.
     """
     try:
-        mail = imaplib.IMAP4_SSL(imap_server, imap_port, timeout=10)
-        mail.login(imap_user, imap_pass)
+        mail = _open_imap_client(imap_server, imap_port, imap_user, imap_pass, timeout=10)
         _select_mailbox(mail, mailbox)
         status, data = mail.search(None, 'SUBJECT "AuthCode:"')
         latest_id = None
@@ -135,8 +148,7 @@ def fetch_token_from_imap(
         # Eğer oturum yoksa veya koptuysa yeniden bağlan
         if mail is None:
             try:
-                mail = imaplib.IMAP4_SSL(imap_server, imap_port, timeout=8)
-                mail.login(imap_user, imap_pass)
+                mail = _open_imap_client(imap_server, imap_port, imap_user, imap_pass, timeout=8)
                 selected_ok, selected_name = _select_mailbox(mail, mailbox)
                 if not selected_ok and (mailbox or "").strip().upper() != "INBOX":
                     _log(f"IMAP UYARI: '{mailbox}' klasörü seçilemedi, {selected_name} kullanılıyor.")
