@@ -20,21 +20,48 @@ TOKEN_REGEX_BODY = re.compile(r"Your authentication token code is\s+(\d{6})", re
 USED_TOKEN_CODES: Set[str] = set()
 
 
+def _select_mailbox(mail: imaplib.IMAP4_SSL, mailbox: str = "INBOX") -> Tuple[bool, str]:
+    """Verilen IMAP klasörünü seçer; boşluklu adları tırnaklar.
+
+    Başarısız olursa INBOX'a geri düşer ve (basari_durumu, secilen_klasor) döner.
+    """
+    target = (mailbox or "INBOX").strip()
+    candidates = [target]
+    if target.upper() != "INBOX":
+        # Bazı IMAP sunucularında alt klasörler INBOX/Ad veya INBOX.Ad biçimindedir
+        if "/" not in target and "." not in target:
+            candidates.extend([f"INBOX/{target}", f"INBOX.{target}"])
+
+    for name in candidates:
+        quoted = name if (name.startswith('"') and name.endswith('"')) else f'"{name}"'
+        try:
+            status, _ = mail.select(quoted)
+            if status == "OK":
+                return True, name
+        except Exception:
+            continue
+
+    mail.select("INBOX")
+    return False, "INBOX"
+
+
 def create_imap_session(
     imap_server: str,
     imap_port: int,
     imap_user: str,
-    imap_pass: str
+    imap_pass: str,
+    mailbox: str = "INBOX"
 ) -> Tuple[Optional[imaplib.IMAP4_SSL], Optional[int]]:
     """
-    IMAP SSL bağlantısını kurar, INBOX'ı seçer ve mevcut en son e-posta ID'sini döner.
+    IMAP SSL bağlantısını kurar, belirtilen klasörü (varsayılan INBOX) seçer
+    ve mevcut en son e-posta ID'sini döner.
     Bu oturum açık tutularak 2FA sorgusunda doğrudan kullanılır, böylece sıfırdan
     bağlanma ve login süreleri (şirket ağında 4-6 saniye) tamamen bertaraf edilir.
     """
     try:
         mail = imaplib.IMAP4_SSL(imap_server, imap_port, timeout=10)
         mail.login(imap_user, imap_pass)
-        mail.select("INBOX")
+        _select_mailbox(mail, mailbox)
         status, data = mail.search(None, 'SUBJECT "AuthCode:"')
         latest_id = None
         if status == "OK" and data[0]:
@@ -46,11 +73,17 @@ def create_imap_session(
         return None, None
 
 
-def get_latest_email_id(imap_server: str, imap_port: int, imap_user: str, imap_pass: str) -> Optional[int]:
+def get_latest_email_id(
+    imap_server: str,
+    imap_port: int,
+    imap_user: str,
+    imap_pass: str,
+    mailbox: str = "INBOX"
+) -> Optional[int]:
     """
     Oturum başlamadan önceki en yüksek e-posta ID numarasını döner.
     """
-    mail, latest_id = create_imap_session(imap_server, imap_port, imap_user, imap_pass)
+    mail, latest_id = create_imap_session(imap_server, imap_port, imap_user, imap_pass, mailbox=mailbox)
     if mail:
         try:
             mail.logout()
@@ -68,7 +101,8 @@ def fetch_token_from_imap(
     timeout_sec: int = 25,
     log_callback: Optional[Callable[[str], None]] = None,
     stop_check: Optional[Callable[[], bool]] = None,
-    existing_mail_session: Optional[imaplib.IMAP4_SSL] = None
+    existing_mail_session: Optional[imaplib.IMAP4_SSL] = None,
+    mailbox: str = "INBOX"
 ) -> Optional[str]:
     """
     Carbonio IMAP üzerinden yeni gelen 2FA kodunu yakalar.
@@ -103,7 +137,9 @@ def fetch_token_from_imap(
             try:
                 mail = imaplib.IMAP4_SSL(imap_server, imap_port, timeout=8)
                 mail.login(imap_user, imap_pass)
-                mail.select("INBOX")
+                selected_ok, selected_name = _select_mailbox(mail, mailbox)
+                if not selected_ok and (mailbox or "").strip().upper() != "INBOX":
+                    _log(f"IMAP UYARI: '{mailbox}' klasörü seçilemedi, {selected_name} kullanılıyor.")
                 owns_session = True
             except Exception as e:
                 _log(f"IMAP bağlantı denemesi: {e}")

@@ -186,12 +186,14 @@ class VPNWorker(threading.Thread):
         user = self.config.get("VPN_USER", "")
         password = self.config.get("VPN_PASS", "")
 
-        self.log("IMAP: Referans e-posta ve aktif oturum hazırlanıyor...")
+        mailbox = (self.config.get("MAIL_MAILBOX") or "INBOX").strip()
+        self.log(f"IMAP: Referans e-posta ve aktif oturum hazırlanıyor (Klasör: {mailbox})...")
         imap_session, baseline_id = create_imap_session(
             imap_server=self.config.get("IMAP_SERVER", ""),
             imap_port=int(self.config.get("IMAP_PORT", "993")),
             imap_user=self.config.get("IMAP_USER", ""),
-            imap_pass=self.config.get("IMAP_PASS", "")
+            imap_pass=self.config.get("IMAP_PASS", ""),
+            mailbox=mailbox
         )
 
         sudo_pass = self.config.get("MAC_SUDO_PASS", "")
@@ -561,7 +563,8 @@ class VPNWorker(threading.Thread):
                     timeout_sec=int(self.config.get("MAIL_TIMEOUT", "45")),
                     log_callback=self.log,
                     stop_check=lambda: self._stop_event.is_set(),
-                    existing_mail_session=imap_session
+                    existing_mail_session=imap_session,
+                    mailbox=mailbox
                 )
 
                 if not token_code:
